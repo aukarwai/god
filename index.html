@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>1000PEPE Intraday Terminal V3.1</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #030303;
+            --bg-card: rgba(10, 10, 12, 0.85);
+            --border-card: rgba(40, 40, 45, 0.7);
+            --text-main: #f8fafc;
+            --text-muted: #71717a;
+            --neon-blue: #00e5ff;
+            --neon-blue-glow: rgba(0, 229, 255, 0.25);
+            --neon-green: #00ff66;
+            --neon-green-glow: rgba(0, 255, 102, 0.15);
+            --neon-red: #ff0055;
+            --neon-red-glow: rgba(255, 0, 85, 0.15);
+            --neon-yellow: #ffea00;
+            --font-ui: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body {
+            background-color: var(--bg-base);
+            background-image: linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+            background-size: 25px 25px;
+            color: var(--text-main); font-family: var(--font-ui); padding: 16px; padding-bottom: 80px; min-height: 100vh;
+        }
+        h1 { font-size: 24px; font-weight: 800; text-align: center; letter-spacing: -0.5px; margin-bottom: 2px; }
+        h1 span { color: var(--neon-blue); text-shadow: 0 0 15px var(--neon-blue-glow); }
+        .subtitle { text-align: center; font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); margin-bottom: 20px; letter-spacing: 1px; }
+        .card {
+            background: var(--bg-card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-radius: 16px; padding: 20px; margin-bottom: 16px; border: 1px solid var(--border-card);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.7);
+        }
+        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 12px; }
+        .clock {
+            font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--neon-blue);
+            background: rgba(0, 229, 255, 0.03); padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(0, 229, 255, 0.15);
+            display: flex; align-items: center; gap: 6px;
+        }
+        .clock span.live-dot { height: 6px; width: 6px; background-color: var(--neon-blue); border-radius: 50%; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        select, input {
+            background: #000; color: var(--text-main); border: 1px solid var(--border-card);
+            padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 600; outline: none; width: 100%;
+        }
+        select:focus, input:focus { border-color: var(--neon-blue); box-shadow: 0 0 10px var(--neon-blue-glow); }
+        .label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; display: block; font-weight: 700; }
+        .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .metric-box { background: rgba(0,0,0,0.3); padding: 14px; border-radius: 10px; border: 1px solid var(--border-card); text-align: center; }
+        .metric-value { font-family: var(--font-mono); font-size: 18px; font-weight: 800; margin-top: 4px; }
+        .bias-LONG { color: var(--neon-green); text-shadow: 0 0 8px var(--neon-green-glow); }
+        .bias-SHORT { color: var(--neon-red); text-shadow: 0 0 8px var(--neon-red-glow); }
+        .bias-MEAN { color: var(--neon-yellow); }
+        .rule-box { background: rgba(255,255,255,0.02); border-left: 3px solid var(--neon-blue); padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 13px; line-height: 1.5; margin-bottom: 16px; }
+        .sl-tp-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+        .target-box { flex: 1; padding: 12px; border-radius: 8px; text-align: center; font-weight: 800; font-family: var(--font-mono); font-size: 16px; }
+        .target-tp { background: rgba(0, 255, 102, 0.03); color: var(--neon-green); border: 1px solid rgba(0, 255, 102, 0.15); }
+        .target-sl { background: rgba(255, 0, 85, 0.03); color: var(--neon-red); border: 1px solid rgba(255, 0, 85, 0.15); }
+        
+        .section-title { font-size: 11px; font-weight: 800; color: var(--neon-blue); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+        .barrier-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: rgba(0,0,0,0.4); padding: 12px; border-radius: 10px; border: 1px solid var(--border-card); font-family: var(--font-mono); font-size: 12px; }
+        .barrier-item { display: flex; flex-direction: column; gap: 2px; }
+        .barrier-item span { color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+        .barrier-item input { margin-top: 4px; padding: 8px; font-size: 13px; text-align: center; font-family: var(--font-mono); color: var(--neon-blue); }
+        
+        .calc-box { background: rgba(0,0,0,0.5); border: 1px solid rgba(0, 229, 255, 0.1); border-radius: 10px; padding: 14px; margin-top: 10px; }
+        .calc-result { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--neon-blue); text-align: center; margin-top: 8px; text-shadow: 0 0 8px var(--neon-blue-glow); }
+        
+        button {
+            background: transparent; color: var(--neon-blue); border: 1px solid var(--neon-blue); padding: 12px;
+            width: 100%; border-radius: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; transition: all 0.2s;
+            box-shadow: inset 0 0 8px var(--neon-blue-glow), 0 0 8px var(--neon-blue-glow); margin-bottom: 16px;
+        }
+        button:active { transform: translateY(1px); box-shadow: none; }
+        
+        .alert-banner { background: rgba(255, 234, 0, 0.05); border: 1px dashed var(--neon-yellow); color: var(--neon-yellow); padding: 10px; border-radius: 8px; font-size: 11px; text-align: center; margin-bottom: 16px; font-weight: 600; display: none; }
+    </style>
+</head>
+<body>
+
+    <h1>1000PEPE <span>TERMINAL V3.1</span></h1>
+    <div class="subtitle">Institutional Microstructure Logic</div>
+
+    <div class="card">
+        <div class="header-row">
+            <span class="label" style="margin:0;">SYSTEM MATRIX</span>
+            <div class="clock" id="live-clock"><span class="live-dot"></span><span id="time-text">00:00:00</span></div>
+        </div>
+
+        <div class="controls">
+            <div>
+                <span class="label">Day Selection</span>
+                <select id="day-select">
+                    <option value="Monday">Monday</option>
+                    <option value="Tuesday">Tuesday</option>
+                    <option value="Wednesday">Wednesday</option>
+                    <option value="Thursday">Thursday</option>
+                    <option value="Friday">Friday</option>
+                    <option value="Saturday">Saturday</option>
+                    <option value="Sunday">Sunday</option>
+                </select>
+            </div>
+            <div>
+                <span class="label">Hour Block</span>
+                <select id="hour-select"></select>
+            </div>
+        </div>
+
+        <button id="btn-sync">Sync Live Terminal Time</button>
+
+        <div class="alert-banner" id="ui-alert">⚠️ WARNING: CONGESTION NEAR ACTIVE LIQUIDITY NODE. PROCEED WITH EXTREME CAUTION.</div>
+
+        <div class="metric-grid">
+            <div class="metric-box">
+                <span class="label">Directional Bias</span>
+                <div class="metric-value" id="ui-bias">--</div>
+            </div>
+            <div class="metric-box">
+                <span class="label">Expected Variance</span>
+                <div class="metric-value" id="ui-vol">--</div>
+            </div>
+        </div>
+
+        <span class="label">Execution Protocol</span>
+        <div class="rule-box" id="ui-rule">--</div>
+
+        <div class="sl-tp-row">
+            <div class="target-box target-tp">
+                <span class="label" style="color:var(--neon-green); margin-bottom:2px;">Take Profit</span>
+                <div id="ui-tp">--</div>
+            </div>
+            <div class="target-box target-sl">
+                <span class="label" style="color:var(--neon-red); margin-bottom:2px;">Stop Loss</span>
+                <div id="ui-sl">--</div>
+            </div>
+        </div>
+
+        <div class="section-title">🔒 Active Institutional Microstructure Nodes</div>
+        <div class="barrier-row">
+            <div class="barrier-item">
+                <span>Asia Core Node (09:44)</span>
+                <input type="number" id="node-asia" placeholder="Price" step="0.00001" inputmode="decimal">
+            </div>
+            <div class="barrier-item">
+                <span>US Close Node (03:04)</span>
+                <input type="number" id="node-us" placeholder="Price" step="0.00001" inputmode="decimal">
+            </div>
+        </div>
+        <div style="font-size: 9px; color: var(--text-muted); margin-top: 6px; line-height: 1.3;">
+            *76.45% and 75.49% historical friction rejection probability respectively. Keep these input logged to front-run targets.
+        </div>
+
+        <div class="section-title">🔄 Mean Reversion Breakout Fade Calculator</div>
+        <div class="calc-box">
+            <div class="controls" style="margin-bottom: 8px;">
+                <div>
+                    <span class="label">20m Range High</span>
+                    <input type="number" id="mr-high" placeholder="e.g. 0.00345" step="0.00001" inputmode="decimal">
+                </div>
+                <div>
+                    <span class="label">20m Range Low</span>
+                    <input type="number" id="mr-low" placeholder="e.g. 0.00340" step="0.00001" inputmode="decimal">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
+                <div style="text-align: center; border-right: 1px solid rgba(255,255,255,0.05);">
+                    <span class="label">Short Trap Zone (+0.685%)</span>
+                    <div class="calc-result" id="mr-short-target" style="color: var(--neon-red);">--</div>
+                </div>
+                <div style="text-align: center;">
+                    <span class="label">Long Trap Zone (-0.495%)</span>
+                    <div class="calc-result" id="mr-long-target" style="color: var(--neon-green);">--</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title">🧮 Fixed Expectancy Risk Allocation</div>
+        <div class="calc-box">
+            <div class="controls" style="margin-bottom:0;">
+                <div>
+                    <span class="label">Total Capital (USDT)</span>
+                    <input type="number" id="calc-cap" placeholder="e.g. 1000" value="1000" inputmode="decimal">
+                </div>
+                <div>
+                    <span class="label">Allowed Risk (%)</span>
+                    <input type="number" id="calc-risk" value="1.0" step="0.1" inputmode="decimal">
+                </div>
+            </div>
+            <div style="margin-top: 12px; border-top: 1px dashed rgba(255,255,255,0.05); padding-top: 10px;">
+                <span class="label" style="text-align: center;">Recommended Size</span>
+                <div class="calc-result" id="ui-pos-size">-- USDT</div>
+                <div id="ui-risk-amt" style="font-size: 10px; color: var(--text-muted); text-align: center; margin-top: 4px;">Awaiting values...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const playbook = {"Monday": {"0": {"bias": "LONG", "win_rate": 53.8, "volatility": 2.23, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.91, "sl_pct": 1.17}, "1": {"bias": "LONG", "win_rate": 53.8, "volatility": 1.89, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.71, "sl_pct": 1.09}, "2": {"bias": "LONG", "win_rate": 53.2, "volatility": 1.74, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.66, "sl_pct": 0.99}, "3": {"bias": "SHORT", "win_rate": 46.2, "volatility": 1.65, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.68, "sl_pct": 0.86}, "4": {"bias": "MEAN REVERSION", "win_rate": 50.0, "volatility": 1.71, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.68, "sl_pct": 0.86}, "5": {"bias": "MEAN REVERSION", "win_rate": 49.4, "volatility": 1.73, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.69, "sl_pct": 0.86}, "6": {"bias": "LONG", "win_rate": 53.2, "volatility": 2.28, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.9, "sl_pct": 1.24}, "7": {"bias": "MEAN REVERSION", "win_rate": 48.1, "volatility": 1.87, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.75, "sl_pct": 0.93}, "8": {"bias": "MEAN REVERSION", "win_rate": 50.0, "volatility": 2.74, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 1.09, "sl_pct": 1.37}, "9": {"bias": "MEAN REVERSION", "win_rate": 50.0, "volatility": 2.43, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.97, "sl_pct": 1.21}, "10": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 2.34, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.94, "sl_pct": 1.17}, "11": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 1.86, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.74, "sl_pct": 0.93}, "12": {"bias": "MEAN REVERSION", "win_rate": 48.7, "volatility": 1.8, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.72, "sl_pct": 0.9}, "13": {"bias": "SHORT", "win_rate": 47.4, "volatility": 1.89, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.78, "sl_pct": 0.98}, "14": {"bias": "SHORT", "win_rate": 45.5, "volatility": 2.18, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.84, "sl_pct": 1.22}, "15": {"bias": "MEAN REVERSION", "win_rate": 49.4, "volatility": 1.92, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.77, "sl_pct": 0.96}, "16": {"bias": "SHORT", "win_rate": 45.5, "volatility": 2.17, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.74, "sl_pct": 1.36}, "17": {"bias": "SHORT", "win_rate": 47.4, "volatility": 2.07, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.87, "sl_pct": 1.04}, "18": {"bias": "LONG", "win_rate": 53.8, "volatility": 1.89, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.68, "sl_pct": 1.13}, "19": {"bias": "LONG", "win_rate": 55.1, "volatility": 1.87, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.65, "sl_pct": 1.15}, "20": {"bias": "MEAN REVERSION", "win_rate": 48.7, "volatility": 1.92, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.77, "sl_pct": 0.96}, "21": {"bias": "SHORT", "win_rate": 47.4, "volatility": 2.37, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.93, "sl_pct": 1.3}, "22": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 2.78, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 1.11, "sl_pct": 1.39}, "23": {"bias": "LONG", "win_rate": 52.6, "volatility": 2.55, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.92, "sl_pct": 1.53}}, "Tuesday": {"0": {"bias": "MEAN REVERSION", "win_rate": 48.1, "volatility": 2.64, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 1.06, "sl_pct": 1.32}, "1": {"bias": "LONG", "win_rate": 55.1, "volatility": 2.37, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.86, "sl_pct": 1.4}, "2": {"bias": "MEAN REVERSION", "win_rate": 48.7, "volatility": 2.21, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.88, "sl_pct": 1.1}, "3": {"bias": "MEAN REVERSION", "win_rate": 51.3, "volatility": 2.09, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.84, "sl_pct": 1.05}, "4": {"bias": "SHORT", "win_rate": 46.8, "volatility": 2.0, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.69, "sl_pct": 1.23}, "5": {"bias": "LONG", "win_rate": 53.8, "volatility": 2.08, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.81, "sl_pct": 1.15}, "6": {"bias": "MEAN REVERSION", "win_rate": 50.0, "volatility": 2.0, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.8, "sl_pct": 1.0}, "7": {"bias": "SHORT", "win_rate": 44.2, "volatility": 1.88, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.64, "sl_pct": 1.19}, "8": {"bias": "SHORT", "win_rate": 47.4, "volatility": 2.49, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.96, "sl_pct": 1.39}, "9": {"bias": "SHORT", "win_rate": 46.2, "volatility": 2.42, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.88, "sl_pct": 1.43}, "10": {"bias": "SHORT", "win_rate": 45.5, "volatility": 2.13, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.87, "sl_pct": 1.11}, "11": {"bias": "SHORT", "win_rate": 46.2, "volatility": 1.82, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.73, "sl_pct": 0.98}, "12": {"bias": "SHORT", "win_rate": 44.2, "volatility": 1.84, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.82, "sl_pct": 0.86}, "13": {"bias": "MEAN REVERSION", "win_rate": 50.0, "volatility": 1.83, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.73, "sl_pct": 0.91}, "14": {"bias": "SHORT", "win_rate": 47.4, "volatility": 1.91, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.73, "sl_pct": 1.07}, "15": {"bias": "SHORT", "win_rate": 40.4, "volatility": 1.89, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.74, "sl_pct": 1.04}, "16": {"bias": "LONG", "win_rate": 53.8, "volatility": 2.0, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.79, "sl_pct": 1.09}, "17": {"bias": "MEAN REVERSION", "win_rate": 51.3, "volatility": 1.72, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.69, "sl_pct": 0.86}, "18": {"bias": "MEAN REVERSION", "win_rate": 49.4, "volatility": 1.77, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.71, "sl_pct": 0.88}, "19": {"bias": "SHORT", "win_rate": 46.2, "volatility": 1.85, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.69, "sl_pct": 1.06}, "20": {"bias": "SHORT", "win_rate": 43.6, "volatility": 2.19, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.82, "sl_pct": 1.26}, "21": {"bias": "SHORT", "win_rate": 44.9, "volatility": 2.53, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.95, "sl_pct": 1.44}, "22": {"bias": "SHORT", "win_rate": 44.9, "volatility": 3.0, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 1.16, "sl_pct": 1.66}, "23": {"bias": "MEAN REVERSION", "win_rate": 49.4, "volatility": 2.82, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 1.13, "sl_pct": 1.41}}, "Wednesday": {"0": {"bias": "LONG", "win_rate": 55.1, "volatility": 2.76, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 1.19, "sl_pct": 1.35}, "1": {"bias": "SHORT", "win_rate": 45.5, "volatility": 2.36, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 1.02, "sl_pct": 1.15}, "2": {"bias": "LONG", "win_rate": 53.8, "volatility": 2.1, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.86, "sl_pct": 1.09}, "3": {"bias": "SHORT", "win_rate": 47.4, "volatility": 2.15, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.88, "sl_pct": 1.12}, "4": {"bias": "LONG", "win_rate": 52.6, "volatility": 1.97, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.73, "sl_pct": 1.15}, "5": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 1.94, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.78, "sl_pct": 0.97}, "6": {"bias": "MEAN REVERSION", "win_rate": 50.6, "volatility": 1.92, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.77, "sl_pct": 0.96}, "7": {"bias": "SHORT", "win_rate": 47.4, "volatility": 1.64, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.6, "sl_pct": 0.97}, "8": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 2.2, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.88, "sl_pct": 1.1}, "9": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 2.03, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.81, "sl_pct": 1.02}, "10": {"bias": "MEAN REVERSION", "win_rate": 50.0, "volatility": 1.86, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.74, "sl_pct": 0.93}, "11": {"bias": "SHORT", "win_rate": 44.2, "volatility": 1.81, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.67, "sl_pct": 1.06}, "12": {"bias": "MEAN REVERSION", "win_rate": 48.1, "volatility": 1.71, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.68, "sl_pct": 0.85}, "13": {"bias": "MEAN REVERSION", "win_rate": 49.4, "volatility": 1.76, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.7, "sl_pct": 0.88}, "14": {"bias": "SHORT", "win_rate": 46.8, "volatility": 1.68, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.63, "sl_pct": 0.96}, "15": {"bias": "MEAN REVERSION", "win_rate": 50.6, "volatility": 1.78, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.71, "sl_pct": 0.89}, "16": {"bias": "MEAN REVERSION", "win_rate": 49.4, "volatility": 1.92, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.77, "sl_pct": 0.96}, "17": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 1.86, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.75, "sl_pct": 0.93}, "18": {"bias": "MEAN REVERSION", "win_rate": 51.3, "volatility": 1.81, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.72, "sl_pct": 0.9}, "19": {"bias": "SHORT", "win_rate": 46.8, "volatility": 1.77, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.75, "sl_pct": 0.89}, "20": {"bias": "SHORT", "win_rate": 44.2, "volatility": 2.45, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 1.05, "sl_pct": 1.2}, "21": {"bias": "MEAN REVERSION", "win_rate": 49.4, "volatility": 2.84, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 1.13, "sl_pct": 1.42}, "22": {"bias": "MEAN REVERSION", "win_rate": 51.3, "volatility": 2.76, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 1.1, "sl_pct": 1.38}, "23": {"bias": "LONG", "win_rate": 53.2, "volatility": 2.56, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 1.01, "sl_pct": 1.4}}, "Thursday": {"0": {"bias": "MEAN REVERSION", "win_rate": 50.0, "volatility": 2.62, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 1.05, "sl_pct": 1.31}, "1": {"bias": "LONG", "win_rate": 55.8, "volatility": 2.47, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.95, "sl_pct": 1.37}, "2": {"bias": "MEAN REVERSION", "win_rate": 50.0, "volatility": 2.44, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.98, "sl_pct": 1.22}, "3": {"bias": "LONG", "win_rate": 53.8, "volatility": 2.29, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.86, "sl_pct": 1.31}, "4": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 2.21, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.88, "sl_pct": 1.11}, "5": {"bias": "LONG", "win_rate": 53.2, "volatility": 1.99, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.74, "sl_pct": 1.15}, "6": {"bias": "MEAN REVERSION", "win_rate": 50.0, "volatility": 1.81, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.73, "sl_pct": 0.91}, "7": {"bias": "SHORT", "win_rate": 46.8, "volatility": 1.7, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.57, "sl_pct": 1.08}, "8": {"bias": "LONG", "win_rate": 52.6, "volatility": 2.2, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.92, "sl_pct": 1.12}, "9": {"bias": "SHORT", "win_rate": 45.5, "volatility": 2.18, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.85, "sl_pct": 1.22}, "10": {"bias": "MEAN REVERSION", "win_rate": 50.6, "volatility": 1.95, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.78, "sl_pct": 0.97}, "11": {"bias": "SHORT", "win_rate": 47.4, "volatility": 1.83, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.62, "sl_pct": 1.15}, "12": {"bias": "LONG", "win_rate": 55.8, "volatility": 1.75, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.65, "sl_pct": 1.02}, "13": {"bias": "SHORT", "win_rate": 42.9, "volatility": 1.79, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.74, "sl_pct": 0.93}, "14": {"bias": "LONG", "win_rate": 53.2, "volatility": 1.81, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.6, "sl_pct": 1.16}, "15": {"bias": "SHORT", "win_rate": 44.9, "volatility": 1.78, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.63, "sl_pct": 1.08}, "16": {"bias": "MEAN REVERSION", "win_rate": 48.1, "volatility": 1.8, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.72, "sl_pct": 0.9}, "17": {"bias": "MEAN REVERSION", "win_rate": 48.1, "volatility": 1.7, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.68, "sl_pct": 0.85}, "18": {"bias": "SHORT", "win_rate": 43.6, "volatility": 1.74, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.71, "sl_pct": 0.9}, "19": {"bias": "SHORT", "win_rate": 44.2, "volatility": 1.76, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.7, "sl_pct": 0.95}, "20": {"bias": "MEAN REVERSION", "win_rate": 50.6, "volatility": 2.28, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.91, "sl_pct": 1.14}, "21": {"bias": "SHORT", "win_rate": 42.3, "volatility": 2.39, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 1.03, "sl_pct": 1.17}, "22": {"bias": "SHORT", "win_rate": 43.6, "volatility": 2.66, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 1.04, "sl_pct": 1.46}, "23": {"bias": "SHORT", "win_rate": 42.9, "volatility": 2.58, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 1.07, "sl_pct": 1.34}}, "Friday": {"0": {"bias": "SHORT", "win_rate": 46.2, "volatility": 2.92, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 1.16, "sl_pct": 1.58}, "1": {"bias": "LONG", "win_rate": 58.3, "volatility": 2.26, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.82, "sl_pct": 1.34}, "2": {"bias": "SHORT", "win_rate": 42.3, "volatility": 1.98, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.9, "sl_pct": 0.89}, "3": {"bias": "MEAN REVERSION", "win_rate": 48.1, "volatility": 1.92, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.77, "sl_pct": 0.96}, "4": {"bias": "LONG", "win_rate": 54.5, "volatility": 2.06, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.74, "sl_pct": 1.24}, "5": {"bias": "LONG", "win_rate": 53.2, "volatility": 2.1, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.82, "sl_pct": 1.16}, "6": {"bias": "LONG", "win_rate": 53.8, "volatility": 1.81, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.71, "sl_pct": 0.99}, "7": {"bias": "SHORT", "win_rate": 42.3, "volatility": 1.65, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.65, "sl_pct": 0.9}, "8": {"bias": "LONG", "win_rate": 55.5, "volatility": 2.25, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.81, "sl_pct": 1.34}, "9": {"bias": "LONG", "win_rate": 52.3, "volatility": 2.2, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.82, "sl_pct": 1.28}, "10": {"bias": "MEAN REVERSION", "win_rate": 50.3, "volatility": 2.15, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.86, "sl_pct": 1.07}, "11": {"bias": "LONG", "win_rate": 55.5, "volatility": 1.76, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.71, "sl_pct": 0.94}, "12": {"bias": "SHORT", "win_rate": 45.8, "volatility": 1.89, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.74, "sl_pct": 1.04}, "13": {"bias": "LONG", "win_rate": 56.1, "volatility": 1.78, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.74, "sl_pct": 0.91}, "14": {"bias": "MEAN REVERSION", "win_rate": 51.6, "volatility": 1.82, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.73, "sl_pct": 0.91}, "15": {"bias": "SHORT", "win_rate": 40.0, "volatility": 1.99, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.78, "sl_pct": 1.09}, "16": {"bias": "LONG", "win_rate": 61.9, "volatility": 2.03, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.9, "sl_pct": 0.96}, "17": {"bias": "LONG", "win_rate": 54.2, "volatility": 1.95, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.86, "sl_pct": 0.93}, "18": {"bias": "MEAN REVERSION", "win_rate": 48.4, "volatility": 1.83, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.73, "sl_pct": 0.92}, "19": {"bias": "LONG", "win_rate": 54.8, "volatility": 1.85, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.68, "sl_pct": 1.08}, "20": {"bias": "MEAN REVERSION", "win_rate": 51.6, "volatility": 2.33, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.93, "sl_pct": 1.17}, "21": {"bias": "LONG", "win_rate": 58.7, "volatility": 2.57, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 1.06, "sl_pct": 1.33}, "22": {"bias": "SHORT", "win_rate": 47.7, "volatility": 2.82, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 1.14, "sl_pct": 1.5}, "23": {"bias": "MEAN REVERSION", "win_rate": 49.7, "volatility": 2.83, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 1.13, "sl_pct": 1.42}}, "Saturday": {"0": {"bias": "LONG", "win_rate": 54.5, "volatility": 2.85, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 1.15, "sl_pct": 1.51}, "1": {"bias": "MEAN REVERSION", "win_rate": 48.1, "volatility": 2.69, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 1.08, "sl_pct": 1.34}, "2": {"bias": "MEAN REVERSION", "win_rate": 48.7, "volatility": 2.39, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.95, "sl_pct": 1.19}, "3": {"bias": "LONG", "win_rate": 55.8, "volatility": 1.87, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.78, "sl_pct": 0.95}, "4": {"bias": "LONG", "win_rate": 58.3, "volatility": 1.94, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.75, "sl_pct": 1.09}, "5": {"bias": "SHORT", "win_rate": 46.2, "volatility": 2.16, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 1.01, "sl_pct": 0.94}, "6": {"bias": "MEAN REVERSION", "win_rate": 50.0, "volatility": 1.95, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.78, "sl_pct": 0.97}, "7": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 1.87, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.75, "sl_pct": 0.93}, "8": {"bias": "LONG", "win_rate": 53.8, "volatility": 2.1, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.84, "sl_pct": 1.12}, "9": {"bias": "SHORT", "win_rate": 44.9, "volatility": 2.04, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.86, "sl_pct": 1.03}, "10": {"bias": "MEAN REVERSION", "win_rate": 50.6, "volatility": 1.76, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.7, "sl_pct": 0.88}, "11": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 1.55, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.62, "sl_pct": 0.78}, "12": {"bias": "LONG", "win_rate": 52.6, "volatility": 1.62, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.58, "sl_pct": 0.97}, "13": {"bias": "LONG", "win_rate": 52.6, "volatility": 1.54, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.6, "sl_pct": 0.86}, "14": {"bias": "MEAN REVERSION", "win_rate": 50.6, "volatility": 1.7, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.68, "sl_pct": 0.85}, "15": {"bias": "MEAN REVERSION", "win_rate": 51.3, "volatility": 1.55, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.62, "sl_pct": 0.78}, "16": {"bias": "MEAN REVERSION", "win_rate": 48.7, "volatility": 1.62, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.65, "sl_pct": 0.81}, "17": {"bias": "MEAN REVERSION", "win_rate": 49.4, "volatility": 1.65, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.66, "sl_pct": 0.82}, "18": {"bias": "LONG", "win_rate": 52.6, "volatility": 1.53, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.59, "sl_pct": 0.86}, "19": {"bias": "SHORT", "win_rate": 41.0, "volatility": 1.56, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.65, "sl_pct": 0.79}, "20": {"bias": "MEAN REVERSION", "win_rate": 48.7, "volatility": 1.62, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.65, "sl_pct": 0.81}, "21": {"bias": "SHORT", "win_rate": 46.2, "volatility": 1.74, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.77, "sl_pct": 0.82}, "22": {"bias": "LONG", "win_rate": 53.2, "volatility": 1.79, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.63, "sl_pct": 1.09}, "23": {"bias": "LONG", "win_rate": 53.2, "volatility": 1.79, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.65, "sl_pct": 1.06}}, "Sunday": {"0": {"bias": "SHORT", "win_rate": 47.4, "volatility": 2.11, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.73, "sl_pct": 1.31}, "1": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 1.97, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.79, "sl_pct": 0.99}, "2": {"bias": "SHORT", "win_rate": 44.2, "volatility": 1.62, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.65, "sl_pct": 0.87}, "3": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 1.63, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.65, "sl_pct": 0.82}, "4": {"bias": "MEAN REVERSION", "win_rate": 50.6, "volatility": 1.64, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.66, "sl_pct": 0.82}, "5": {"bias": "LONG", "win_rate": 56.4, "volatility": 1.57, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.62, "sl_pct": 0.85}, "6": {"bias": "MEAN REVERSION", "win_rate": 49.4, "volatility": 1.56, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.63, "sl_pct": 0.78}, "7": {"bias": "SHORT", "win_rate": 46.8, "volatility": 1.51, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.57, "sl_pct": 0.85}, "8": {"bias": "SHORT", "win_rate": 44.2, "volatility": 1.87, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.78, "sl_pct": 0.96}, "9": {"bias": "MEAN REVERSION", "win_rate": 50.6, "volatility": 1.78, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.71, "sl_pct": 0.89}, "10": {"bias": "SHORT", "win_rate": 46.8, "volatility": 1.74, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.64, "sl_pct": 1.01}, "11": {"bias": "LONG", "win_rate": 57.1, "volatility": 1.5, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.62, "sl_pct": 0.77}, "12": {"bias": "MEAN REVERSION", "win_rate": 48.7, "volatility": 1.56, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.62, "sl_pct": 0.78}, "13": {"bias": "SHORT", "win_rate": 47.4, "volatility": 1.49, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.57, "sl_pct": 0.84}, "14": {"bias": "SHORT", "win_rate": 47.4, "volatility": 1.36, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.56, "sl_pct": 0.71}, "15": {"bias": "MEAN REVERSION", "win_rate": 51.3, "volatility": 1.47, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.59, "sl_pct": 0.74}, "16": {"bias": "MEAN REVERSION", "win_rate": 51.9, "volatility": 1.61, "condition": "Wait for 20m boundaries. Use Fade Calculator below to queue entry outside the range edges.", "tp_pct": 0.64, "sl_pct": 0.8}, "17": {"bias": "SHORT", "win_rate": 46.2, "volatility": 1.53, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.62, "sl_pct": 0.81}, "18": {"bias": "SHORT", "win_rate": 42.3, "volatility": 1.64, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.55, "sl_pct": 1.04}, "19": {"bias": "LONG", "win_rate": 53.2, "volatility": 1.53, "condition": "IF opening 15m dips slightly establishing support, THEN enter LONG.", "tp_pct": 0.58, "sl_pct": 0.87}, "20": {"bias": "SHORT", "win_rate": 44.2, "volatility": 1.7, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.68, "sl_pct": 0.91}, "21": {"bias": "SHORT", "win_rate": 44.2, "volatility": 1.92, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.79, "sl_pct": 1.0}, "22": {"bias": "SHORT", "win_rate": 46.2, "volatility": 2.04, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.77, "sl_pct": 1.15}, "23": {"bias": "SHORT", "win_rate": 44.9, "volatility": 1.84, "condition": "IF opening 15m spikes rapidly hitting resistance, THEN enter SHORT.", "tp_pct": 0.7, "sl_pct": 1.05}}};
+        const daySelect = document.getElementById('day-select');
+        const hourSelect = document.getElementById('hour-select');
+        const btnSync = document.getElementById('btn-sync');
+        const uiBias = document.getElementById('ui-bias');
+        const uiVol = document.getElementById('ui-vol');
+        const uiRule = document.getElementById('ui-rule');
+        const uiTp = document.getElementById('ui-tp');
+        const uiSl = document.getElementById('ui-sl');
+        const timeText = document.getElementById('time-text');
+        const uiAlert = document.getElementById('ui-alert');
+        
+        const calcCap = document.getElementById('calc-cap');
+        const calcRisk = document.getElementById('calc-risk');
+        const uiPosSize = document.getElementById('ui-pos-size');
+        const uiRiskAmt = document.getElementById('ui-risk-amt');
+        
+        const mrHigh = document.getElementById('mr-high');
+        const mrLow = document.getElementById('mr-low');
+        const mrShortTarget = document.getElementById('mr-short-target');
+        const mrLongTarget = document.getElementById('mr-long-target');
+
+        let currentSlPct = 0;
+
+        for (let i = 0; i < 24; i++) {
+            let opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = i.toString().padStart(2, '0') + ":00 - " + i.toString().padStart(2, '0') + ":59";
+            hourSelect.appendChild(opt);
+        }
+
+        function updateLiveClock() {
+            let now = new Date();
+            timeText.textContent = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0') + ":" + now.getSeconds().toString().padStart(2, '0');
+        }
+
+        function syncTerminal() {
+            let now = new Date();
+            let days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+            daySelect.value = days[now.getDay()];
+            hourSelect.value = now.getHours();
+            updateUI();
+        }
+
+        function updateUI() {
+            let d = daySelect.value;
+            let h = hourSelect.value;
+            if(playbook[d] && playbook[d][h]) {
+                let data = playbook[d][h];
+                uiBias.textContent = data.bias;
+                uiBias.className = 'metric-value';
+                if(data.bias.includes('LONG')) uiBias.classList.add('bias-LONG');
+                else if(data.bias.includes('SHORT')) uiBias.classList.add('bias-SHORT');
+                else uiBias.classList.add('bias-MEAN');
+                
+                uiVol.textContent = data.volatility.toFixed(2) + '%';
+                uiRule.textContent = data.condition;
+                uiTp.textContent = "+" + data.tp_pct.toFixed(2) + "%";
+                uiSl.textContent = "-" + data.sl_pct.toFixed(2) + "%";
+                currentSlPct = data.sl_pct;
+                calculatePosition();
+            }
+        }
+
+        function calculatePosition() {
+            let cap = parseFloat(calcCap.value);
+            let risk = parseFloat(calcRisk.value);
+            if (!isNaN(cap) && !isNaN(risk) && currentSlPct > 0 && cap > 0) {
+                let riskAmt = cap * (risk / 100);
+                let posSize = riskAmt / (currentSlPct / 100);
+                uiPosSize.textContent = posSize.toFixed(2) + " USDT";
+                uiRiskAmt.textContent = `Hard Capital at Risk: ${riskAmt.toFixed(2)} USDT`;
+            }
+        }
+
+        function calculateMRExhaustion() {
+            let h = parseFloat(mrHigh.value);
+            let l = parseFloat(mrLow.value);
+            if(!isNaN(h)) {
+                mrShortTarget.textContent = (h * 1.00685).toFixed(7);
+            } else { mrShortTarget.textContent = "--"; }
+            if(!isNaN(l)) {
+                mrLongTarget.textContent = (l * 0.99505).toFixed(7);
+            } else { mrLongTarget.textContent = "--"; }
+        }
+
+        daySelect.addEventListener('change', updateUI);
+        hourSelect.addEventListener('change', updateUI);
+        calcCap.addEventListener('input', calculatePosition);
+        calcRisk.addEventListener('input', calculatePosition);
+        mrHigh.addEventListener('input', calculateMRExhaustion);
+        mrLow.addEventListener('input', calculateMRExhaustion);
+        btnSync.addEventListener('click', syncTerminal);
+
+        setInterval(updateLiveClock, 1000);
+        updateLiveClock();
+        syncTerminal();
+    </script>
+</body>
+</html>
